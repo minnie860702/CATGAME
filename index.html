@@ -2661,7 +2661,7 @@ function renderGoddessOpts(){
     `<button class="opt" data-w="1"><b>1</b>請送我一件喜歡的裝飾，我要繼續冒險！${left?'':'（衣櫃已集滿，改送 300 金幣）'}</button>`,
     `<button class="opt" data-w="2"><b>2</b>請送我 300 金幣，我要繼續冒險！</button>`,
     `<button class="opt" data-w="4"><b>3</b>我什麼都不要！</button>`,
-    G.hard?'':goddess.confirm?`<button class="opt warn" data-w="3"><b>4</b>確定嗎？這局存檔會刪除（衣櫃、金幣、圖鑑都保留），再按一次開始高難度模式</button>`:`<button class="opt" data-w="3"><b>4</b>放棄這局存檔，挑戰高難度模式！</button>`
+    (G.hard||SAVE.hardUnlocked)?'':goddess.confirm?`<button class="opt warn" data-w="3"><b>4</b>確定嗎？這局存檔會刪除（衣櫃、金幣、圖鑑都保留），再按一次開始高難度模式</button>`:`<button class="opt" data-w="3"><b>4</b>放棄這局存檔，挑戰高難度模式！</button>`
   ].join('');
 }
 function goddessWish(w){
