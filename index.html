@@ -2894,9 +2894,18 @@ function musSched(L,until){
     else if(T.pulse){tone(mtof(st%2?r+12:r),mtof(st%2?r+12:r),sp*0.9,'triangle',0.11,L.g,at);if(st%2===0)tone(mtof(r+24),mtof(r+24),sp*0.8,'triangle',0.035,L.g,at);}
     else if(st%2===0){const b=st%4===0?r:r+7;tone(mtof(b),mtof(b),sp*1.6,'triangle',0.12,L.g,at);tone(mtof(b+12),mtof(b+12),sp*1.4,'triangle',0.045,L.g,at);}
     if(T.drums){
-      if(st===0||st===4||(T.drums===2&&st===3)){tone(150,45,0.12,'sine',0.2,L.g,at);}
-      if(st===2||st===6)noise(0.1,'highpass',1500,0.12,L.g,at);
-      if(T.drums===2||st%2===1||(LP%4>=2&&st%2===0))noise(0.03,'highpass',7000,0.05,L.g,at);
+      // drums vary: a tom fill closes every 4th bar, a soft crash opens every 8 bars, and each loop shifts the groove a little
+      const B=Math.floor(L.step/8),fill=B%4===3&&st>=4;
+      if(st===0&&B%8===0&&L.step>0)noise(0.6,'highpass',5200,0.03,L.g,at);
+      if(fill){const i=st-4;tone([210,175,145,115][i],[160,130,105,80][i],0.12,'triangle',0.06,L.g,at);noise(0.06,'highpass',1600,0.04+0.015*i,L.g,at);if(st===4)tone(150,45,0.12,'sine',0.2,L.g,at);}
+      else{
+        const kick=st===0||st===4||(T.drums===2&&st===3)||(LP%2===1&&(T.drums===2?st===6:st===7));
+        if(kick)tone(150,45,0.12,'sine',(st===7||st===6)&&!(T.drums===2&&st===6&&LP%2===0)?0.1:0.2,L.g,at);
+        if(st===2||st===6)noise(0.1,'highpass',1500,0.12,L.g,at);
+        else if(LP>=1&&T.drums===1&&(st===3||st===5)&&(B+st)%3===0)noise(0.05,'highpass',1800,0.035,L.g,at);
+        if(LP%4===3&&st===7)noise(0.14,'highpass',6000,0.045,L.g,at);
+        else if(T.drums===2||st%2===1||(LP%4>=2&&st%2===0))noise(0.03,'highpass',7000,0.05,L.g,at);
+      }
     }
     L.step++;L.next+=sp;
   }
@@ -4244,7 +4253,7 @@ function render(){
     if(G.rage>0){const g=ctx.createRadialGradient(cvs.width/2,cvs.height/2,Math.min(cvs.width,cvs.height)*0.35,cvs.width/2,cvs.height/2,Math.max(cvs.width,cvs.height)*0.7);g.addColorStop(0,'rgba(255,0,0,0)');g.addColorStop(1,`rgba(220,20,40,${0.22+0.08*Math.sin(ms*6)})`);ctx.fillStyle=g;ctx.fillRect(0,0,cvs.width,cvs.height);}
     if(G.flashT>0){ctx.globalAlpha=Math.min(0.55,G.flashT*1.6);ctx.fillStyle=G.flashCol;ctx.fillRect(0,0,cvs.width,cvs.height);ctx.globalAlpha=1;}}
   // joystick
-  if(G&&G.combo>=10){ctx.setTransform(DPR,0,0,DPR,0,0);const k=1+(G.comboPop||0)*0.8,a=Math.min(1,G.comboT/0.5);ctx.save();ctx.globalAlpha=a;ctx.translate(VW-24,Math.min(170,VH*0.24));ctx.scale(k,k);ctx.textAlign='right';ctx.lineJoin='round';
+  if(G&&G.combo>=10){ctx.setTransform(DPR,0,0,DPR,0,0);const k=1+(G.comboPop||0)*0.8,a=Math.min(1,G.comboT/0.5);let cy=Math.min(170,VH*0.24);{/* keep the combo below the boss bar when they would overlap (portrait) */const bb=document.getElementById('bossBar');if(bb&&!bb.hidden){const r=bb.getBoundingClientRect();if(r.right>VW-130&&r.bottom+30>cy)cy=r.bottom+32;}}ctx.save();ctx.globalAlpha=a;ctx.translate(VW-24,cy);ctx.scale(k,k);ctx.textAlign='right';ctx.lineJoin='round';
     ctx.font='900 30px "Baloo 2","Noto Sans TC",sans-serif';ctx.lineWidth=6;ctx.strokeStyle='rgba(20,36,27,.85)';ctx.strokeText(G.combo,0,0);ctx.fillStyle=G.combo>=200?'#ff7ad9':G.combo>=100?'#ffb347':'#ffd34d';ctx.fillText(G.combo,0,0);
     ctx.font='900 14px "Noto Sans TC",sans-serif';ctx.lineWidth=4;ctx.strokeText('連擊',0,20);ctx.fillStyle='#fff';ctx.fillText('連擊',0,20);ctx.restore();}
   if(joy.active){ctx.setTransform(DPR,0,0,DPR,0,0);ctx.globalAlpha=0.35;ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(joy.bx,joy.by,50,0,TAU);ctx.fill();ctx.globalAlpha=0.7;const jx=joy.x-joy.bx,jy=joy.y-joy.by,l=Math.hypot(jx,jy),m=Math.min(l,50)/(l||1);ctx.beginPath();ctx.arc(joy.bx+jx*m,joy.by+jy*m,22,0,TAU);ctx.fill();ctx.globalAlpha=1;}
