@@ -2825,7 +2825,7 @@ function tone(f0,f1,dur,type,vol,dest,at=0){const c=AU.ctx,t=c.currentTime+at,o=
 function noise(dur,ftype,freq,vol,dest,at=0,q=1){const c=AU.ctx,t=c.currentTime+at,src=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();src.buffer=AU.noise;f.type=ftype;f.frequency.value=freq;f.Q.value=q;
   g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(0.0001,t+dur);src.connect(f);f.connect(g);g.connect(dest||AU.sfx);src.start(t,Math.random()*0.5);src.stop(t+dur+0.02);}
 const SFXDEF={
-  atk:{gap:110,play(){if(!G)return;if(G.cls==='war')noise(0.09,'bandpass',2600,0.13,null,0,0.8);else if(G.cls==='gard'){noise(0.14,'bandpass',3200,0.11,null,0,1.4);tone(700,1100,0.05,'sine',0.04,null,0.05);}else if(G.cls==='mage')tone(880,1320,0.09,'sine',0.065);else tone(820,420,0.07,'triangle',0.085);}},
+  atk:{gap:110,play(){if(!G)return;if(G.cls==='war'){/* sword swing: a soft airy whoosh that rises then fades, not a crack */const p=0.9+Math.random()*0.2;noise(0.07,'bandpass',800*p,0.065,null,0,1.8);noise(0.1,'bandpass',1300*p,0.07,null,0.035,1.8);noise(0.08,'bandpass',1000*p,0.035,null,0.09,1.8);}else if(G.cls==='gard'){noise(0.14,'bandpass',3200,0.11,null,0,1.4);tone(700,1100,0.05,'sine',0.04,null,0.05);}else if(G.cls==='mage')tone(880,1320,0.09,'sine',0.065);else tone(820,420,0.07,'triangle',0.085);}},
   // kill: a short soft burst (plant monster popping), slight random pitch so a stream of kills doesn't chirp
   pop:{gap:150,jit:90,play(){const p=0.92+Math.random()*0.16;tone(560*p,240*p,0.06,'square',0.016);tone(420*p,200*p,0.07,'triangle',0.05);}},
   // hit: a very light dull tap so landing an attack has some weight (capped to a few per second)
