@@ -2851,7 +2851,8 @@ const SFXDEF={
   // goddess: a drop into the lake (bloop + splash)
   splash:{gap:800,play(){tone(380,1300,0.18,'sine',0.13);noise(0.4,'bandpass',1800,0.09,null,0.1,0.9);tone(mtof(91),mtof(91),0.5,'sine',0.035,null,0.28);}},
   dash:{gap:250,play(){noise(0.18,'bandpass',1400,0.12,null,0,1.2);tone(300,700,0.12,'triangle',0.05);}},
-  crate:{gap:140,play(){noise(0.09,'lowpass',1300,0.12,null,0,0.8);tone(240,120,0.09,'triangle',0.08);}},
+  // breaking props: a short dry wood snap, spaced out so a row of crates doesn't become a door-knocking roll
+  crate:{gap:380,jit:180,play(){const p=0.9+Math.random()*0.25;noise(0.06,'bandpass',1900*p,0.08,null,0,1.1);tone(420*p,260*p,0.05,'triangle',0.04);}},
   // low HP: two soft thumps (triangle so phone speakers still carry it)
   heart:{gap:500,play(){tone(130,75,0.11,'triangle',0.13);tone(120,70,0.1,'triangle',0.09,null,0.17);}},
   // crit: a short bright ding, quieter than attacks; 0.45-0.8 s apart with random pitch so it never ticks like a metronome
