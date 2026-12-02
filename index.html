@@ -2826,8 +2826,11 @@ function noise(dur,ftype,freq,vol,dest,at=0,q=1){const c=AU.ctx,t=c.currentTime+
   g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(0.0001,t+dur);src.connect(f);f.connect(g);g.connect(dest||AU.sfx);src.start(t,Math.random()*0.5);src.stop(t+dur+0.02);}
 const SFXDEF={
   atk:{gap:110,play(){if(!G)return;if(G.cls==='war')noise(0.09,'bandpass',2600,0.13,null,0,0.8);else if(G.cls==='gard'){noise(0.14,'bandpass',3200,0.11,null,0,1.4);tone(700,1100,0.05,'sine',0.04,null,0.05);}else if(G.cls==='mage')tone(880,1320,0.09,'sine',0.065);else tone(820,420,0.07,'triangle',0.085);}},
-  pop:{gap:45,play(){const k=Math.min(G?G.combo||0:0,80)/80;tone(520*(1+k*0.45),780*(1+k*0.45),0.07,'sine',0.065);}},
-  gem:{gap:55,play(){tone(1300+Math.random()*500,1900,0.06,'triangle',0.05);}},
+  // kill: a short soft burst (plant monster popping), slight random pitch so a stream of kills doesn't chirp
+  pop:{gap:70,jit:40,play(){const p=0.85+Math.random()*0.3;noise(0.05,'bandpass',900*p,0.048,null,0,0.9);tone(300*p,140*p,0.07,'sine',0.048);}},
+  // hit: a very light dull tap so landing an attack has some weight (capped to a few per second)
+  hit:{gap:120,jit:60,play(){const p=0.9+Math.random()*0.2;noise(0.035,'lowpass',1400*p,0.045,null,0,0.8);tone(190*p,120*p,0.04,'sine',0.045);}},
+  gem:{gap:75,jit:40,play(){const m=[84,86,88,91,93][Math.random()*5|0];tone(mtof(m),mtof(m),0.09,'sine',0.024);}},
   heal:{gap:200,play(){[0,0.07,0.14].forEach((d,i)=>tone(mtof(76+i*4),mtof(76+i*4),0.12,'sine',0.1,null,d));}},
   hurt:{gap:300,play(){tone(220,90,0.16,'square',0.055);noise(0.12,'lowpass',900,0.09);}},
   // foxtail whip: an airy swish ending in a light snap (not the heavy boom)
@@ -3291,7 +3294,7 @@ function dmgEnemy(e,amount,o={}){
   if(o.knock&&!e.boss&&!e.prop){const a=Math.atan2(e.y-(o.oy??p.y),e.x-(o.ox??p.x));e.kx+=Math.cos(a)*o.knock;e.ky+=Math.sin(a)*o.knock;}
   if(o.slow){e.slowT=Math.max(e.slowT,o.slowT||1);e.slowAmt=Math.max(e.slowT>0?e.slowAmt:0,o.slow);}
   if(o.root&&!e.boss)e.rootT=Math.max(e.rootT,o.root);
-  addText(e.x,e.y-e.r-4,Math.round(d),crit?'#ffd34d':'#ffffff',crit?19:12);if(crit)SFX('crit');
+  addText(e.x,e.y-e.r-4,Math.round(d),crit?'#ffd34d':'#ffffff',crit?19:12);if(crit)SFX('crit');else if(!e.prop&&e.hp>0)SFX('hit');
   if(e.hp<=0){killEnemy(e);const lv=o.lv??CUR_LV;if(lv>=5&&!e.boss&&!e.prop&&!o.pop&&G.popN<14){G.popN++;const R=58+e.r;
     for(const q of G.enemies){if(q.dead||q.boss||q.prop||q===e)continue;const dx=q.x-e.x,dy=q.y-e.y,rr=R+q.r;if(dx*dx+dy*dy<rr*rr)dmgEnemy(q,e.maxHp*0.45,{pop:true,lv:0,knock:120,ox:e.x,oy:e.y});}
     G.fx.push({type:'boom',x:e.x,y:e.y,r:R,life:.28,max:.28,color:'255,240,170'});}}
