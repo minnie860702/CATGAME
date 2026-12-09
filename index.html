@@ -53,6 +53,8 @@ button:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
 .xpbar{position:relative;height:14px;border-radius:7px;background:rgba(10,20,14,.7);border:1px solid var(--line);overflow:hidden}
 #xpFill{height:100%;width:0;background:linear-gradient(90deg,#3fa9e6,var(--xp));transition:width .12s}
 #lvTxt{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:800 12px/1 var(--f-display);letter-spacing:.06em;text-shadow:0 1px 2px #000}
+/* time/kills/next and the pause button wrap as one block, so the button never drops to the left on its own */
+.toprt{display:flex;align-items:flex-start;gap:10px;margin-left:auto;flex-wrap:nowrap}
 .toprow{display:flex;align-items:flex-start;gap:10px;flex-wrap:wrap}
 .hpcol{position:relative;flex:1 1 220px;max-width:340px;min-width:0;padding:8px 0 26px}
 .hpbox{display:flex;align-items:center;gap:8px;min-width:0}
@@ -286,7 +288,10 @@ h2.title{margin:0;font:900 clamp(26px,6vw,40px)/1.2 var(--f-body);color:var(--su
 .it.epic{border-color:rgba(255,154,107,.7);color:#ffc7ad}
 #shopTier button[aria-pressed="true"]{background:var(--c);color:#14241b}
 .status{display:flex;gap:6px;flex-wrap:wrap;font:700 12px/1 var(--f-body)}
-#statusTxt{position:absolute;left:0;top:31px;width:max-content;max-width:min(340px,calc(100vw - 32px));z-index:2}#statusTxt:empty{display:none}
+#statusTxt{position:absolute;left:0;top:31px;width:max-content;max-width:min(340px,calc(100vw - 32px));z-index:2;flex-wrap:nowrap;overflow:hidden}
+/* one row only: a second row used to cover the time/kills row and the boss name; the most urgent chips come first */
+#statusTxt span{flex-shrink:0}
+#statusTxt.more{-webkit-mask-image:linear-gradient(90deg,#000 82%,transparent);mask-image:linear-gradient(90deg,#000 82%,transparent)}#statusTxt:empty{display:none}
 .status span{padding:4px 7px;border-radius:7px;background:rgba(18,33,24,.85);border:1px solid var(--line);font-variant-numeric:tabular-nums}
 .status .up{color:#7dff9a}.status .rage{color:#ff8a8a;border-color:rgba(255,100,100,.6);animation:blink 0.8s infinite}
 .home-links{width:min(560px,100%);flex-wrap:nowrap;gap:6px}
@@ -1149,12 +1154,14 @@ h2.title{margin:0;font:900 clamp(26px,6vw,40px)/1.2 var(--f-body);color:var(--su
     <div class="hpcol"><div class="hpbox"><div class="hpbar"><div id="hpFill"></div><div id="shFill"></div></div><span id="hpTxt">100/100</span></div>
       <!-- buffs/status float just under the player's own HP bar, so nothing else moves -->
       <div class="status" id="statusTxt"></div></div>
+    <div class="toprt">
     <div class="stats">
       <span><small>時間</small><span id="timeTxt">00:00</span></span>
       <span><small>擊殺</small><span id="killTxt">0</span></span>
       <span><small>下一關</small><span id="nextBoss">隊長 Lv 5</span></span>
     </div>
     <button id="pauseBtn" aria-label="暫停">II</button>
+    </div>
   </div>
   <div id="bossBar" hidden><div id="bossName"></div><div class="bbar"><div id="bossFill"></div></div></div>
   <div id="skillBar"></div>
@@ -1946,6 +1953,14 @@ const CLS_NAMES={
 const ACH=[
  ...T('lv','adv',['踏進後院','草叢探險家','花圃巡邏貓','籬笆守門員','花園守衛','溫室管理員','藤蔓剋星','菜園保鑣','花海之爪','傳說中的貓','月光下的獵手','花園英雄','後院之王','萬花貓神','九命傳說'],g=>`到達 Lv${g}`,[10,20,30,40,50,60,70,80,90,100,125,150,200,250,300],[2,3,4,5,6,7,8,9,10,12,14,16,20,25,30],bestLv),
  ...T('loop','adv',['再來一圈','第三個春天'],g=>`進入 ${g+1} 周目`,[1,2],[10,20],loopMax),
+ ...T('mut','adv',['花園怪怪的','異變觀察員','異變研究家','見怪不怪'],g=>`累計遇到 ${g} 次花園異變`,[1,10,25,50],[3,5,8,12],()=>stat('muts')),
+ A('mut_all','adv','異變圖鑑','六種花園異變全部遇過',15,6,()=>{let m=stat('mutMask')|0,n=0;while(m){n+=m&1;m>>=1;}return n;}),
+ H('m_dark','夜行貓','「黑夜降臨」從開始到結束，一滴血都沒少',12,()=>!!G&&!!G.darkClean,'fight'),
+ H('m_split','斬草除根','一次「分裂花苗」中打倒 300 隻分裂出來的小苗',10,()=>runOn()&&G.mut==='split'&&(G.mutKc|0)>=300,'fight'),
+ H('m_elite','精英終結者','一次「精英隊伍」中打倒 100 隻精英怪',10,()=>runOn()&&G.mut==='elite'&&(G.mutKe|0)>=100,'fight'),
+ H('m_giant','巨人殺手','一次「巨大化」中打倒 500 隻小怪',10,()=>runOn()&&G.mut==='giant'&&(G.mutK|0)>=500,'fight'),
+ H('m_swarm','除蟲專家','一次「蟲群來襲」中打倒 1000 隻小怪',10,()=>runOn()&&G.mut==='swarm'&&(G.mutK|0)>=1000,'fight'),
+ H('m_wind','逆風而行','一次「狂風」中打倒 800 隻小怪',10,()=>runOn()&&G.mut==='wind'&&(G.mutK|0)>=800,'fight'),
  A('true_end','adv','花園守護者','打完 3 周目，看到真正的結局',30,1,()=>stat('trueEnd')),
  A('awake_all','adv','覺醒獵人','打倒全部 10 隻覺醒 BOSS',40,10,()=>{let m=stat('awkMask')|0,n=0;while(m){n+=m&1;m>>=1;}return n;}),
  ...T('time','adv',['不只是午睡','喝杯貓茶','半天不回家','太陽下山了','忘了吃晚餐','徹夜巡邏'],g=>`一局撐過 ${g} 分鐘`,[10,20,30,40,50,60],[3,5,7,9,12,15],bestMin),
@@ -2055,7 +2070,7 @@ const permLv=(k,cls)=>(SAVE.perm&&SAVE.perm[cls]&&SAVE.perm[cls][k])||0;
 const permTotal=()=>PERM_CLS.reduce((a,c)=>a+PERM.reduce((b,P)=>b+permLv(P.k,c),0),0);
 function permApply(){const c=G.cls,L=k=>permLv(k,c);p.dmgMul+=0.01*L('atk');p.maxHpMul+=0.02*L('hp');p.speedMul+=0.01*L('spd');p.crit+=0.005*L('crit');p.pickR*=1+0.05*L('pick');}
 const permXp=()=>G?1+0.02*permLv('xp',G.cls):1;
-const STAT_NUM=['runs','kills','bosses','dmg','hardLv','hardLoop','loop','combo','elites','chests','ults','goddess','play','days','deaths','lvls','streak','streakMax','maxHit','earned','spent','shortRun','shortRunMax','delRec','trueEnd','awkMask'];
+const STAT_NUM=['runs','kills','bosses','dmg','hardLv','hardLoop','loop','combo','elites','chests','ults','goddess','play','days','deaths','lvls','streak','streakMax','maxHit','earned','spent','shortRun','shortRunMax','delRec','trueEnd','awkMask','muts','mutMask'];
 function achStats(st,hist){const z={cls:{war:0,mage:0,arch:0,gard:0},clsRuns:{war:0,mage:0,arch:0,gard:0},myst:[],lastDay:''};for(const k of STAT_NUM)z[k]=0;
   if(st&&typeof st==='object'&&Object.keys(st).length){for(const k of STAT_NUM)z[k]=Math.max(0,+st[k]||0);for(const o of['cls','clsRuns'])if(st[o])for(const k in z[o])z[o][k]=Math.max(0,st[o][k]|0);
     if(Array.isArray(st.myst))z.myst=[...new Set(st.myst.filter(x=>typeof x==='string'))];if(typeof st.lastDay==='string')z.lastDay=st.lastDay.slice(0,10);return z;}
@@ -2899,10 +2914,11 @@ const TRACKS={
   boss2B:{bpm:170,mel:[88,_,88,91,_,88,86,_, 84,_,84,86,_,83,_,_, 88,_,88,91,_,93,95,_, 96,_,95,_,93,_,91,_, 88,_,88,91,_,88,86,_, 84,_,84,86,_,88,_,_, 91,_,90,_,88,_,86,_, 83,_,_,_,87,_,_,_],bass:[40,36,38,35,40,36,43,35],drums:2,wave:'sawtooth',mv:0.05,pulse:1,mod:1},
   boss2:{bpm:162,mel:[81,_,84,81,88,_,87,_, 86,_,84,83,84,_,_,_, 81,_,84,81,89,_,88,_, 86,84,83,84,81,_,_,_],bass:[45,41,43,40],drums:2,wave:'sawtooth',mv:0.055,pulse:1,mod:1}
 };
-// each track plays on its own layer so switches cross-fade instead of cutting
+// each track plays on its own layer: on a switch the old one stops writing notes and fades out quickly,
+// and the new one starts only after that, so two tunes never play over each other
 const MUS_IN={menu:0.8,field:1.6,fieldB:1.6,fieldC:1.8,boss:0.6,boss2:0.5,bossB:0.6,boss2B:0.5,goddess:1.8};
-function musLayer(name){const c=AU.ctx,t=c.currentTime,g=c.createGain(),f=c.createBiquadFilter();f.type='lowpass';f.frequency.value=3000;f.Q.value=0.5;f.connect(g);g.connect(AU.mus);
-  g.gain.setValueAtTime(0.0001,t);g.gain.linearRampToValueAtTime(1,t+(MUS_IN[name]||1));return{name,step:0,next:Math.max(t+0.08,AU.startAt||0),g,f,end:0};}
+function musLayer(name,delay=0){const c=AU.ctx,t=c.currentTime+delay,g=c.createGain(),f=c.createBiquadFilter();f.type='lowpass';f.frequency.value=3000;f.Q.value=0.5;f.connect(g);g.connect(AU.mus);
+  g.gain.setValueAtTime(0.0001,c.currentTime);g.gain.setValueAtTime(0.0001,t);g.gain.linearRampToValueAtTime(1,t+(MUS_IN[name]||1));return{name,step:0,next:Math.max(t+0.08,AU.startAt||0),g,f,end:0};}
 function musSched(L,until){
   const T=TRACKS[L.name],sp=60/T.bpm/2,now=AU.ctx.currentTime;if(L.next<now-0.2)L.next=now+0.05;
   while(L.next<until){
@@ -2943,12 +2959,12 @@ function musicTick(){
   if(G&&p&&!G.over&&!G.paused&&!G.choosing&&!G.modal&&p.hp>0&&p.hp<p.maxHp*0.25){const now=performance.now();if(now>AU.hb){AU.hb=now+(p.hp<p.maxHp*0.12?650:950);SFX('heart');}}
   const now=AU.ctx.currentTime;
   if(want!==(AU.cur?AU.cur.name:null)){
-    if(AU.cur){const L=AU.cur,fo=/^boss2/.test(want||'')?0.8:/^boss/.test(want||'')?0.6:1.5;L.g.gain.cancelScheduledValues(now);L.g.gain.setValueAtTime(Math.max(0.0001,L.g.gain.value),now);L.g.gain.linearRampToValueAtTime(0.0001,now+fo);L.end=now+fo+0.05;AU.fading.push(L);}
-    AU.cur=want?musLayer(want):null;AU.track=want;
+    let gap=0;
+    if(AU.cur){const L=AU.cur,fo=/^boss/.test(want||'')?0.3:0.45;gap=fo;L.g.gain.cancelScheduledValues(now);L.g.gain.setValueAtTime(Math.max(0.0001,L.g.gain.value),now);L.g.gain.linearRampToValueAtTime(0.0001,now+fo);L.end=now+fo+0.05;AU.fading.push(L);}
+    AU.cur=want?musLayer(want,gap):null;AU.track=want;
   }
   AU.fading=AU.fading.filter(L=>{if(now<L.end)return true;setTimeout(()=>{try{L.g.disconnect();}catch(_){}},4000);return false;});
   if(!AU.set.music)return;
-  for(const L of AU.fading)musSched(L,Math.min(L.end,now+0.15));
   if(AU.cur)musSched(AU.cur,now+0.15);
 }
 setInterval(musicTick,30);
@@ -3066,6 +3082,7 @@ let CUR_LV=0;
 /* ---------- game setup ---------- */
 function xpNeed(l){return Math.floor(6+l*3.2+l*l*0.16);}
 function newGame(cls,snap,opts={}){
+  BANQ.length=0; // banners still waiting from the last run must not show up in this one
   for(const e of ESPR.live){if(e._spr&&ESPR.pool.length<120)ESPR.pool.push(e._spr);e._spr=null;}ESPR.live.clear();
   G={cls,t:0,kills:0,bossKills:0,capKills:0,bonusDmg:0,shake:0,spawnT:0,boss:null,pendingLv:0,bossQueue:[],chestQueue:[],choosing:false,modal:false,paused:false,over:false,lastLocal:0,
      achRun:snap&&Array.isArray(snap.achRun)?snap.achRun.filter(x=>typeof x==='string').slice(0,400):[],hard:!!(snap?snap.hard:opts.hard),loop:snap?clamp(snap.loop|0,0,99):0,goddessPending:!!(snap&&snap.goddessPending),clearPending:!!(snap&&snap.clearPending),blessUntil:snap?snap.blessUntil|0:0,blessUsed:!!(snap&&snap.blessUsed),blessCount:snap?(snap.blessCount!=null?snap.blessCount|0:(snap.blessUsed?1:0)):0,smallBless:!!(snap&&snap.smallBless),revUsed:snap?snap.revUsed|0:0,
@@ -3076,7 +3093,7 @@ function newGame(cls,snap,opts={}){
   G.talkMem={};if(snap&&snap.talkMem&&typeof snap.talkMem==='object')for(const k in snap.talkMem)if(typeof snap.talkMem[k]==='string')G.talkMem[k]=snap.talkMem[k].slice(0,40);
   p=G.p={x:WORLD/2,y:WORLD/2,r:16,hp:CLASSES[cls].hp,maxHp:CLASSES[cls].hp,level:1,xp:0,need:xpNeed(1),atkT:0.3,face:1,fx:1,fy:0,inv:0,walk:0,moving:false,shield:0,shT:0};
   if(snap){
-    Object.assign(G,{t:+snap.t||0,kills:+snap.kills||0,bossKills:+snap.bossKills||0,bossSpawned:snap?(snap.bossSpawned!=null?snap.bossSpawned|0:snap.bossKills|0):0,dup:snap&&snap.dup?{...snap.dup}:{},capKills:+snap.capKills||0,bonusDmg:+snap.bonusDmg||0,pendingLv:+snap.pendingLv||0,anger:clamp(snap.anger|0,0,1),rage:clamp(+snap.rage||0,0,40),
+    Object.assign(G,{t:+snap.t||0,kills:+snap.kills||0,bossKills:+snap.bossKills||0,mut:snap&&MUTS[snap.mut]?snap.mut:null,mutDry:snap?snap.mutDry|0:0,mutEnd:snap?snap.mutEnd|0:0,mutHurt:snap?snap.mutHurt|0:0,mutLast:snap&&MUTS[snap.mutLast]?snap.mutLast:null,mutSeg:snap&&snap.mutSeg!=null?snap.mutSeg:undefined,bossSpawned:snap?(snap.bossSpawned!=null?snap.bossSpawned|0:snap.bossKills|0):0,dup:snap&&snap.dup?{...snap.dup}:{},capKills:+snap.capKills||0,bonusDmg:+snap.bonusDmg||0,pendingLv:+snap.pendingLv||0,anger:clamp(snap.anger|0,0,1),rage:clamp(+snap.rage||0,0,40),
       bossQueue:Array.isArray(snap.bossQueue)?snap.bossQueue.filter(k=>k==='boss'||k==='captain'):[],bossHpLeft:snap.bossHp!=null&&+snap.bossHp>0?clamp(+snap.bossHp,0.01,1):null,bossTalkedLeft:!!snap.bossTalked});
     for(const[id,l]of Object.entries(snap.skills||{}))if(SKMAP[id]&&SKMAP[id].cls===cls){G.skills[id]=clamp(l|0,1,5);G.st[id]={};}
     for(const[id,l]of Object.entries(snap.perks||{}))if(PERKMAP[id]){G.perks[id]=PERKMAP[id].kind==='common'?clamp(l|0,1,PERKMAP[id].max||3):1;G.st[id]={};}
@@ -3100,7 +3117,7 @@ function newGame(cls,snap,opts={}){
 }
 function runSnapshot(){
   return{cls:G.cls,level:p.level,xp:Math.floor(p.xp),hp:Math.ceil(p.hp),x:Math.round(p.x),y:Math.round(p.y),t:Math.floor(G.t),kills:G.kills,bossKills:G.bossKills,bossSpawned:Math.max(0,(G.bossSpawned|0)-(G.boss&&!G.boss.dead&&!G.boss.captain?1:0)),dup:{...(G.dup||{})},capKills:G.capKills,
-    bonusDmg:G.bonusDmg,skills:{...G.skills},perks:{...G.perks},stamps:{...G.stamps},rerolls:G.rerolls,seals:G.seals,banned:[...G.banned],pendingLv:G.pendingLv,anger:G.anger,rage:Math.max(0,Math.round(G.rage)),hard:G.hard,weekly:G.weekly||null,talkMem:G.talkMem||{},rockSeed:G.rockSeed|0,achRun:[...(G.achRun||[])],loop:G.loop,goddessPending:G.goddessPending,clearPending:G.clearPending,blessUntil:G.blessUntil|0,blessUsed:!!G.blessUsed,blessCount:G.blessCount|0,smallBless:!!G.smallBless,revUsed:G.revUsed|0,
+    bonusDmg:G.bonusDmg,skills:{...G.skills},perks:{...G.perks},stamps:{...G.stamps},rerolls:G.rerolls,seals:G.seals,banned:[...G.banned],pendingLv:G.pendingLv,anger:G.anger,rage:Math.max(0,Math.round(G.rage)),hard:G.hard,weekly:G.weekly||null,talkMem:G.talkMem||{},rockSeed:G.rockSeed|0,achRun:[...(G.achRun||[])],loop:G.loop,mut:G.mut||null,mutSeg:G.mutSeg??null,mutDry:G.mutDry|0,mutEnd:G.mutEnd|0,mutHurt:G.mut?1:0,mutLast:G.mutLast||null,goddessPending:G.goddessPending,clearPending:G.clearPending,blessUntil:G.blessUntil|0,blessUsed:!!G.blessUsed,blessCount:G.blessCount|0,smallBless:!!G.smallBless,revUsed:G.revUsed|0,
     // a boss or captain that was on the field comes back when the run continues
     bossQueue:[...(G.boss&&!G.boss.dead?[G.boss.captain?'captain':'boss']:[]),...G.bossQueue],
     bossHp:G.boss&&!G.boss.dead?Math.round(G.boss.hp/G.boss.maxHp*1000)/1000:null,
@@ -3121,7 +3138,9 @@ function recompute(){
   if(G.smallBless){p.dmgMul*=1.1;p.speedMul*=1.05;}
   if(blessOn()){p.dmgMul*=1.25;p.speedMul*=1.12;p.regen+=0.01;p.pickR*=1.3;}
   else if(G.blessUntil&&!G.blessEnded){G.blessEnded=true;setTimeout(()=>banner('女神的祝福消失了','繼續加油吧！'),400);}
-  p.dmgMul*=G.cls==='mage'?1.05:G.cls==='arch'?1.3:1;
+  // class damage, tuned so a full clear takes about as long with every cat (bosses are the same for all):
+  // 法師 was 1.05 and ~40% slower than 戰士; 園丁's pots melted bosses in 10-30 s
+  p.dmgMul*=G.cls==='mage'?1.2:G.cls==='arch'?1.3:G.cls==='gard'?0.85:1;
   if(G.wk){const w=G.wk;if(w.php)p.maxHpMul*=w.php;if(w.pdmg)p.dmgMul*=w.pdmg;if(w.pspd)p.speedMul*=w.pspd;if(w.psize)p.size*=w.psize;}
   p.maxHp=Math.round(p.maxHp*p.maxHpMul);p.r=16*p.size;
   p.speed=c.speed*p.speedMul;p.cdr=Math.min(p.cdr,0.6);
@@ -3129,13 +3148,39 @@ function recompute(){
 }
 // difficulty curve: HP grows faster than linear so late levels stay dangerous
 function mults(){const m=mults0(),w=G.wk;if(w){if(w.hp)m.hp*=w.hp;if(w.dmg)m.dmg*=w.dmg;if(w.spd)m.spd*=w.spd;}return m;}
-function mults0(){const L=p.level-1,lp=G.loop||0,hd=G.hard?1:0,X=(1+0.5*lp)*(hd?1.5:1);return{hp:(1+0.17*L+0.0013*L*L)*X,bhp:(1+0.22*L+0.004*L*L)*X,dmg:(1+0.09*L)*(1+0.3*lp)*(hd?1.35:1),spd:Math.min(1.6+0.1*lp,1+0.015*L)};}
+// loops 2-3: bosses were 3-4x longer to kill than in loop 1; trim them back to ~45-55s fights
+const BOSS_LOOP_HP=[1,0.5,0.4];// hard mode loop 3 gets a further x0.65 (it ran ~25 min vs ~18 for loop 2)
+function mults0(){const L=p.level-1,lp=G.loop||0,hd=G.hard?1:0,X=(1+0.5*lp)*(hd?1.5:1);return{hp:(1+0.17*L+0.0013*L*L)*X,bhp:(1+0.22*L+0.004*L*L)*X*BOSS_LOOP_HP[Math.min(2,lp)]*(hd&&lp>=2?0.65:1),dmg:(1+0.09*L)*(1+0.3*lp)*(hd?1.35:1),spd:Math.min(1.6+0.1*lp,1+0.015*L)};}
 // fewer but sturdier mobs: room to dodge, each type readable; XP/fish scaled so pacing holds
 const densF=()=>Math.max(0.6,1-0.02*Math.max(0,p.level-3));
+// 花園異變 (loops 2-3): every 5 levels may roll one twist so a loop doesn't replay the first one
+const MUTS={
+  dark:{n:'黑夜降臨',d:'四周一片漆黑，只看得到身邊；經驗 +25%',col:'#c3b6ff',xp:1.25},
+  split:{n:'分裂花苗',d:'小怪倒下時會分裂成兩隻小的',col:'#9be36a'},
+  elite:{n:'精英隊伍',d:'精英怪會成群結隊出現；經驗 +15%',col:'#ffd34d',xp:1.15},
+  giant:{n:'巨大化',d:'小怪變大、變硬，但數量變少；經驗加倍',col:'#ffa477',big:1.35,hp:2.2,spawn:0.55,xp:2},
+  swarm:{n:'蟲群來襲',d:'小怪數量變多，但比較脆弱',col:'#9fe0ff',spawn:1.7,hp:0.55,xp:0.7},
+  wind:{n:'狂風',d:'小怪跑得更快；經驗 +30%',col:'#e2f6ff',spd:1.3,xp:1.3}
+};
+const MUT=()=>G&&G.mut&&MUTS[G.mut]||{};
+function rollMut(){
+  // a check every 5 levels: about half start a twist that lasts 5 levels; never 3 misses in a row
+  if(Math.random()>=0.5&&(G.mutDry|0)<2){G.mutDry=(G.mutDry|0)+1;return;}
+  G.mutDry=0;const ks=Object.keys(MUTS).filter(k=>k!==G.mutLast);G.mut=G.mutLast=ks[Math.floor(Math.random()*ks.length)];G.mutEnd=p.level+5;G.eliteT=6;G.mutK=0;G.mutKc=0;G.mutKe=0;G.mutHurt=0;
+  {const st=SAVE.stats;st.muts=(st.muts|0)+1;st.mutMask=(st.mutMask|0)|(1<<Object.keys(MUTS).indexOf(G.mut));}
+  const M=MUTS[G.mut];banner('花園異變：'+M.n,M.d);
+}
+function pickType(){const wt=t=>t.w*(p.level-t.minL>30?0.45:1)*(p.level-t.minL<10?1.4:1);const pool=Object.entries(ETYPES).filter(([k,t])=>p.level>=t.minL&&(!t.hard||G.hard));let tot=pool.reduce((a,[k,t])=>a+wt(t),0),r=Math.random()*tot;for(const[k,t]of pool){r-=wt(t);if(r<=0)return k;}return 'grass';}
+function spawnElitePack(){
+  let type;for(let i=0;i<6;i++){type=pickType();if(!ETYPES[type].swarm)break;}
+  const[x,y]=spawnPos(),n=4+((G.loop||0)>=2?1:0);
+  for(let i=0;i<n;i++){const a=i/n*TAU;makeEnemy(type,clamp(x+Math.cos(a)*46,20,WORLD-20),clamp(y+Math.sin(a)*46,20,WORLD-20),true);}
+  addText(p.x,p.y-60,'精英隊伍來了！','#ffd34d',17);
+}
 let eid=0;
 function makeEnemy(type,x,y,elite=false){
-  const T=ETYPES[type],m=mults(),k=(elite?5*(1+Math.min(p.level,100)/100):1);
-  const e={id:++eid,type,x,y,r:T.r*(elite?1.3:1)*(G.wk&&G.wk.big||1),hp:T.hp*m.hp*k,maxHp:T.hp*m.hp*k,spd:T.spd*m.spd*rand(.9,1.1),dmg:T.dmg*m.dmg*(elite?1.4:1),xp:T.xp*(elite?4:1)/densF()*(G.wk&&G.wk.xp||1)*(1+0.02*Math.max(0,p.level-100)),ranged:!!T.ranged,elite,
+  const T=ETYPES[type],m=mults(),M=MUT(),k=(elite?5*(1+Math.min(p.level,100)/100):1)*(M.hp||1);
+  const e={id:++eid,type,x,y,r:T.r*(elite?1.3:1)*(G.wk&&G.wk.big||1)*(M.big||1),hp:T.hp*m.hp*k,maxHp:T.hp*m.hp*k,spd:T.spd*m.spd*(M.spd||1)*rand(.9,1.1),dmg:T.dmg*m.dmg*(elite?1.4:1),xp:T.xp*(elite?4:1)/densF()*(G.wk&&G.wk.xp||1)*(M.xp||1)*(1+0.02*Math.max(0,p.level-100)),ranged:!!T.ranged,elite,
     kx:0,ky:0,flash:0,slowT:0,slowAmt:0,rootT:0,anim:rand(0,10),hc:{},face:1,shotT:rand(1,2.5),dead:false,beh:T.beh,dashT:rand(1,2.5)};
   if(T.shield){e.shHp=e.maxHp*0.5;e.shMax=e.shHp;}
   G.enemies.push(e);seenMob(type);return e;
@@ -3147,7 +3192,7 @@ function spawnPos(){
 }
 function spawnEnemy(forced){
   let type=forced;
-  if(!type){const wt=t=>t.w*(p.level-t.minL>30?0.45:1)*(p.level-t.minL<10?1.4:1);const pool=Object.entries(ETYPES).filter(([k,t])=>p.level>=t.minL&&(!t.hard||G.hard));let tot=pool.reduce((a,[k,t])=>a+wt(t),0),r=Math.random()*tot;for(const[k,t]of pool){r-=wt(t);if(r<=0){type=k;break;}}type=type||'grass';}
+  if(!type)type=pickType();
   const[x,y]=spawnPos();
   if(ETYPES[type].swarm||Math.random()<0.12){for(let i=0;i<(ETYPES[type].swarm?4:3);i++)makeEnemy(type,clamp(x+rand(-40,40),20,WORLD-20),clamp(y+rand(-40,40),20,WORLD-20));}
   else makeEnemy(type,x,y,Math.random()<Math.min(0.18,0.03+p.level*0.003));
@@ -3301,7 +3346,9 @@ const buzz=(ms)=>{try{if(navigator.userActivation&&!navigator.userActivation.has
 function addText(x,y,txt,color,size){if(G.texts.length>45)G.texts.shift();G.texts.push({x:x+rand(-6,6),y,txt,color,size,life:0.7,max:0.7});}
 function particles(x,y,color,n,sp=120){if(QUAL.lv>=2)n=Math.ceil(n/2);for(let i=0;i<n;i++){if(G.fx.length>420)break;const a=rand(0,TAU),v=rand(sp*0.3,sp);G.fx.push({type:'pt',x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:rand(.3,.6),max:.6,color,size:rand(2,4)});}}
 function heal(v){if(v<=0||p.hp>=p.maxHp)return;const h=Math.min(v,p.maxHp-p.hp);p.hp+=h;if(h>=1)addText(p.x,p.y-30,'+'+Math.round(h),'#7dff9a',14);}
-const ECOL={grass:'#59b847',dande:'#f4f4f4',bud:'#ff8fc0',mush:'#e2483d',spit:'#ffc23d',cactus:'#3f9a55',boss:'#ff5d8f',snake:'#4fae3f',pumpkin:'#ff8a3d',burr:'#8a5a34',bee:'#ffd34d',flytrap:'#5cbf4a',frost:'#9be7ff',ghost:'#d8c8ff',lava:'#ff6b2c',shieldf:'#e8c547'};
+const ECOL={grass:'#59b847',dande:'#f4f4f4',bud:'#ff8fc0',mush:'#e2483d',spit:'#ffc23d',cactus:'#3f9a55',boss:'#ff5d8f',snake:'#4fae3f',pumpkin:'#ff8a3d',burr:'#8a5a34',bee:'#ffd34d',flytrap:'#5cbf4a',frost:'#9be7ff',ghost:'#d8c8ff',lava:'#ff6b2c',shieldf:'#e8c547',
+  // hard-mode-only mobs: without these a captain built on them had no colour and its petal spiral crashed the frame
+  sunf:'#e8452c',aloe:'#7fd18b',mother:'#efeedd',radish:'#ff6f91'};
 
 function dmgEnemy(e,amount,o={}){
   if(e.dead||e.intro>0)return;
@@ -3319,7 +3366,8 @@ function dmgEnemy(e,amount,o={}){
 }
 function killEnemy(e){
   if(e.prop){e.dead=true;SFX('crate');particles(e.x,e.y,e.kind==='pot'?'#d9733f':'#a8744a',12,160);dropLoot(e);return;}
-  e.dead=true;G.kills++;dailyKill(e);if(e.elite)SAVE.stats.elites++;SFX(e.boss?'bossdie':'pop');if(G.skills.w_blood>=5&&!e.boss&&(G.bfT||0)<=G.t&&Math.random()<0.05){G.bfT=G.t+4;G.gems.push({x:e.x,y:e.y,fish:true,mag:false});}G.combo=(G.comboT>0?G.combo||0:0)+1;if(G.combo>(G.maxCombo||0))G.maxCombo=G.combo;G.comboT=1.6;if(G.combo>=10&&G.combo%50===0){G.comboPop=0.5;}
+  e.dead=true;G.kills++;if(G.mut&&!e.boss){G.mutK=(G.mutK|0)+1;if(e.child)G.mutKc=(G.mutKc|0)+1;if(e.elite)G.mutKe=(G.mutKe|0)+1;}dailyKill(e);if(e.elite)SAVE.stats.elites++;SFX(e.boss?'bossdie':'pop');if(G.skills.w_blood>=5&&!e.boss&&(G.bfT||0)<=G.t&&Math.random()<0.05){G.bfT=G.t+4;G.gems.push({x:e.x,y:e.y,fish:true,mag:false});}G.combo=(G.comboT>0?G.combo||0:0)+1;if(G.combo>(G.maxCombo||0))G.maxCombo=G.combo;G.comboT=1.6;if(G.combo>=10&&G.combo%50===0){G.comboPop=0.5;}
+  if(G.mut==='split'&&!e.boss&&!e.child&&!e.elite&&G.enemies.length<240){for(let i=0;i<2;i++){const c2=makeEnemy(e.type,clamp(e.x+(i?14:-14),20,WORLD-20),clamp(e.y+rand(-8,8),20,WORLD-20));c2.child=true;c2.r*=0.65;c2.maxHp*=0.3;c2.hp=c2.maxHp;c2.shHp=0;c2.xp*=0.3;c2.spd*=1.15;c2.kx=(i?1:-1)*160;}}
   if(!e.boss&&G.fx.length<330)G.fx.push({type:'ring',x:e.x,y:e.y,r:e.r*1.7,life:0.22,max:0.22,color:ECOL[e.type]||'#fff'});
   particles(e.x,e.y,e.boss?e.color:ECOL[e.type],e.boss?40:7,e.boss?260:120);
   if(e.boss){
@@ -3354,7 +3402,7 @@ function hurtPlayer(d){
   if(p.shield>0){const a=Math.min(p.shield,d);p.shield-=a;d-=a;if(p.shield<=0&&G.skills.m_shield>=5){nova(p.x,p.y,150,D(40+p.shieldMax*0.5),{lv:5,knock:320,root:1,color:'#d9a066'});addText(p.x,p.y-50,'紙箱爆開！','#ffd34d',15);}}
   if(d>0&&G.combo){if(G.combo>=10)addText(p.x,p.y-58,'連擊中斷','#ff9aa2',14);G.combo=0;G.comboT=0;}
   if(d>0&&performance.now()-buzzT>350){buzzT=performance.now();buzz(18);}if(d>0)SFX('hurt');
-  if(d>0){G.dmgTaken=(G.dmgTaken||0)+d;p.hp-=d;hpHitFx();addText(p.x,p.y-28,'-'+Math.round(d),'#ff6670',15);G.shake=Math.max(G.shake,5);}
+  if(d>0){G.dmgTaken=(G.dmgTaken||0)+d;if(G.mut)G.mutHurt=1;p.hp-=d;hpHitFx();addText(p.x,p.y-28,'-'+Math.round(d),'#ff6670',15);G.shake=Math.max(G.shake,5);}
   if(p.hp<=0){const rl=G.perks.c_revive||0,cap=Math.min(2,rl);
     if((G.revUsed||0)<cap){G.revUsed=(G.revUsed||0)+1;p.hp=Math.round(p.maxHp*(rl>=2?0.5:0.25));p.inv=2.5;G.revT=REV_T;SFX('hurt');joy.active=false;keys.clear();
       for(const o of G.enemies){if(o.dead||o.boss||o.prop)continue;const ox=o.x-p.x,oy=o.y-p.y,od=Math.hypot(ox,oy)||1;if(od<220){o.kx+=ox/od*520;o.ky+=oy/od*520;}}G.ebul=[];
@@ -3476,10 +3524,16 @@ function update(dt){
   for(const k in G.buff)G.buff[k]-=dt;G.rage-=dt;G.flashT-=dt;
 
   // spawning
-  const L=p.level;let rate=1.2+Math.min(L,40)*0.34+Math.max(0,L-40)*0.16+Math.min(G.t/60*0.5,6);if(G.boss)rate*=0.35;if(G.rage>0)rate*=1.5;if(G.hard)rate*=1.3;if(G.wk&&G.wk.spawn)rate*=G.wk.spawn;rate*=densF();
+  const L=p.level;let rate=1.2+Math.min(L,40)*0.34+Math.max(0,L-40)*0.16+Math.min(G.t/60*0.5,6);if(G.boss)rate*=0.35;if(G.rage>0)rate*=1.5;if(G.hard)rate*=1.3;if(G.wk&&G.wk.spawn)rate*=G.wk.spawn;if(MUT().spawn)rate*=MUT().spawn;rate*=densF();
   const cap=Math.min(80+L*2.5,210);G.spawnT+=dt*rate;
   while(G.spawnT>=1){G.spawnT--;if(G.enemies.length<cap)spawnEnemy();}
   if(G.bossQueue.length&&!G.boss)spawnBoss();
+  if((G.loop||0)>=1){const seg=Math.floor(p.level/5);
+    if(G.mut&&p.level>=(G.mutEnd||0)){if(G.mut==='dark'&&!G.mutHurt)G.darkClean=true;G.mut=null;G.mutSeg=seg;banner('花園恢復平靜','異變結束了');}
+    else if(!G.mut&&seg!==G.mutSeg&&!G.boss){G.mutSeg=seg;rollMut();}}
+  else G.mut=null;
+  if(G.mut==='elite'&&!G.boss){G.eliteT=(G.eliteT??6)-dt;if(G.eliteT<=0){G.eliteT=20;if(G.enemies.length<cap)spawnElitePack();}}
+  G.darkA=clamp((G.darkA||0)+(G.mut==='dark'?dt:-dt)*0.7,0,1);
   G.propT-=dt;if(G.propT<=0){G.propT=7;if(G.enemies.filter(e=>e.prop&&!e.dead).length<8)spawnProp();}
   G.trapT-=dt;if(G.trapT<=0){G.trapT=5;if(G.traps.length<10)spawnTrap();}
   updateTraps(dt);updateHazards(dt);
@@ -3572,7 +3626,8 @@ function update(dt){
   G.enemies=G.enemies.filter(e=>!e.dead);
   G.shake=Math.max(0,G.shake-dt*30);
 
-  if(G.pendingLv>0&&!G.choosing&&!G.over)openChoice();
+  // never open the level-up cards over another window (boss talk, goddess): one would hide the other and the run froze
+  if(G.pendingLv>0&&!G.choosing&&!G.modal&&!G.over)openChoice();
   else if(G.chestQueue.length&&!G.choosing&&!G.modal&&!G.over)openChest(G.chestQueue.shift());
   // clear screen / goddess wait for chests, but a chest left anywhere on the map used to block them forever (only a reload, which drops field chests, let them appear): pull every chest in and give up waiting after 3 s
   else if((G.clearPending||G.goddessPending)&&!G.choosing&&!G.modal&&!G.over){
@@ -3618,7 +3673,7 @@ function bossAI(e,dt,dx,dy,d){
     if(was>land&&e.intro<=land){G.shake=Math.max(G.shake,e.captain?8:14);G.fx.push({type:'ring',x:e.x,y:e.y,r:e.captain?110:170,life:0.5,max:0.5,color:e.color});particles(e.x,e.y+20,'#b08a5a',18,220);
       // push nearby small monsters away so the boss is easy to see
       for(const o of G.enemies){if(o===e||o.dead||o.boss||o.prop)continue;const ox=o.x-e.x,oy=o.y-e.y,od=Math.hypot(ox,oy)||1;if(od<150){o.kx+=ox/od*420;o.ky+=oy/od*420;}}}
-    if(e.intro<=0&&!e.captain&&!e.talked){e.talked=1;openTalk(e);}
+    if(e.intro<=0&&!e.captain&&!e.talked&&!G.choosing&&!G.modal){e.talked=1;openTalk(e);}
     return;
   }
   if(e.state==='air')return;
@@ -4151,7 +4206,7 @@ function drawProj(c,b){
   }
   c.restore();
 }
-const PETAL_COL={};function petalCol(h){if(PETAL_COL[h])return PETAL_COL[h];let r=parseInt(h.slice(1,3),16),g=parseInt(h.slice(3,5),16),b=parseInt(h.slice(5,7),16);if(g>r+10&&g>b+10){r=r*0.35|0;g=g*0.42|0;b=b*0.3|0;}return PETAL_COL[h]='rgb('+r+','+g+','+b+')';}
+const PETAL_COL={};function petalCol(h){h=h||'#ff5d8f';if(PETAL_COL[h])return PETAL_COL[h];let r=parseInt(h.slice(1,3),16),g=parseInt(h.slice(3,5),16),b=parseInt(h.slice(5,7),16);if(g>r+10&&g>b+10){r=r*0.35|0;g=g*0.42|0;b=b*0.3|0;}return PETAL_COL[h]='rgb('+r+','+g+','+b+')';}
 function drawZone(c,z){
   const k=Math.min(1,z.life/0.4,(z.max-z.life)/0.2+0.2);c.save();c.globalAlpha=k;
   if(z.kind==='poison'){c.fillStyle='rgba(52,18,72,.42)';c.beginPath();c.arc(z.x,z.y,z.r,0,TAU);c.fill();c.strokeStyle='rgba(196,128,255,.75)';c.lineWidth=2;c.setLineDash([7,6]);c.lineDashOffset=-G.t*20;c.stroke();c.setLineDash([]);for(let i=0;i<6;i++){const a=i*TAU/6+G.t*0.6;ell(c,z.x+Math.cos(a)*z.r*0.55,z.y+Math.sin(a)*z.r*0.45,z.r*0.38,z.r*0.28,'rgba(120,50,160,.32)');}for(let i=0;i<4;i++){const a=i*1.9+G.t*1.2;ell(c,z.x+Math.cos(a)*z.r*0.45,z.y+Math.sin(a)*z.r*0.35,3.5,2.2,'#7dd35a');}}
@@ -4252,6 +4307,9 @@ function render(){
   c.textAlign='center';c.lineJoin='round';
   for(const t of G.texts){c.globalAlpha=Math.min(1,t.life/t.max*1.6);c.font=`800 ${t.size}px "Baloo 2",sans-serif`;c.lineWidth=3;c.strokeStyle='rgba(20,30,20,.8)';c.strokeText(t.txt,t.x,t.y);c.fillStyle=t.color;c.fillText(t.txt,t.x,t.y);}
   c.globalAlpha=1;
+  // 花園異變「黑夜降臨」: dark screen with a ring of light around the cat
+  if(G.darkA>0.01){ctx.setTransform(1,0,0,1,0,0);const X=(p.x-camX)*k,Y=(p.y-camY)*k,R=Math.max(210,Math.min(viewW,viewH)*0.42)*k;
+    const g=ctx.createRadialGradient(X,Y,R*0.45,X,Y,R);g.addColorStop(0,'rgba(6,8,26,0)');g.addColorStop(1,`rgba(6,8,26,${0.86*G.darkA})`);ctx.fillStyle=g;ctx.fillRect(0,0,cvs.width,cvs.height);}
   // off-screen chest pointers (gold, nearest 3)
   {const out=[];for(const g of G.gems){if(!g.chest)continue;const gx=(g.x-camX)*SCALE,gy=(g.y-camY)*SCALE;if(gx<-12||gx>VW+12||gy<-12||gy>VH+12)out.push([g,gx,gy,Math.hypot(g.x-p.x,g.y-p.y)]);}
     out.sort((a,b)=>a[3]-b[3]);ctx.setTransform(DPR,0,0,DPR,0,0);
@@ -4728,7 +4786,8 @@ function dailyClaim(key){const D=dailyEnsure();let r=0;
   else{const m=D.list.find(x=>String(x.i)===String(key));if(!m||!m.done||m.got)return;m.got=true;D.total=(D.total||0)+1;r=DLY_R[m.i];}
   SAVE.coins+=r;SFX('coin');persist();achCheck();renderDaily();}
 // every month has 20 days; December hands out its limited item halfway (day 10) and puts a big coin bag on day 20
-let CI_DAYS=20;const ciSetDays=()=>{CI_DAYS=20;};const ciMonthDay=()=>NOW().getMonth()===11?10:CI_DAYS;
+let CI_DAYS=20;const ciSetDays=()=>{CI_DAYS=20;};// every month: 20 days, the month-exclusive item sits in the middle (day 10), as December started doing
+const ciMonthDay=()=>10;
 // chest (3,8,13), coin bag x2 (5,10,15), star balloon (17), this month's item (20)
 function ciReward(d){const N=CI_DAYS,M=ciMonthDay(),c=30+(d-1)*5;if(d===M)return{c,kind:'month'};if(d===N)return{c:c*3,kind:'bag'};if(d===N-3)return nextBalloon()?{c,kind:'balloon'}:{c:c+200,kind:'bag'};if([5,10,15].includes(d))return{c:c*2,kind:'bag'};if([3,8,13].includes(d))return{c,kind:'chest'};return{c,kind:'coin'};}
 const BALLOON_ORDER=['b_balloon','b_bl_heart','b_bl_fish','b_bl_paw','b_bl_moon','b_bl_rainbow'];
@@ -5001,8 +5060,9 @@ const HUDC={};function hW(id,v){v=v.toFixed(1)+'%';if(HUDC[id]!==v){HUDC[id]=v;$
 function updateHud(){
   hW('hpFill',p.hp/p.maxHp*100);
   hW('shFill',p.shieldMax?p.shield/p.maxHp*100:0);
-  const st=[];if(G.smallBless)st.push('<span class="up">女神小祝福 到通關</span>');if(blessOn())st.push(`<span class="up">女神祝福 剩 ${G.blessUntil-p.level} 級</span>`);if(G.buff.atk>0)st.push(`<span class="up">攻擊UP ${Math.ceil(G.buff.atk)}s</span>`);if(G.buff.spd>0)st.push(`<span class="up">加速 ${Math.ceil(G.buff.spd)}s</span>`);if(G.buff.magnet>0)st.push(`<span class="up" style="color:#ff9aa2">磁鐵 ${Math.ceil(G.buff.magnet)}s</span>`);if(p.rootT>0)st.push(`<span class="rage" style="animation:none">被藤蔓纏住 ${p.rootT.toFixed(1)}s</span>`);if(p.inv>1)st.push(`<span class="up">無敵 ${Math.ceil(p.inv)}s</span>`);if(G.rage>0)st.push(`<span class="rage">小怪爆走 ${Math.ceil(G.rage)}s</span>`);if(G.anger===1)st.push('<span class="rage" style="animation:none">BOSS 怒氣 1/2</span>');if(G.hard)st.push('<span class="rage" style="animation:none">高難度</span>');if(G.wk)st.push(`<span class="up">每週挑戰：${G.wk.n}</span>`);if(G.loop)st.push(`<span class="up" style="color:#9be7ff">${G.loop+1} 周目</span>`);
-  const sh=st.join('');if($('statusTxt').innerHTML!==sh)$('statusTxt').innerHTML=sh;
+  const st=[];if(G.smallBless)st.push('<span class="up">女神小祝福 到通關</span>');if(blessOn())st.push(`<span class="up">女神祝福 剩 ${G.blessUntil-p.level} 級</span>`);if(G.buff.atk>0)st.push(`<span class="up">攻擊UP ${Math.ceil(G.buff.atk)}s</span>`);if(G.buff.spd>0)st.push(`<span class="up">加速 ${Math.ceil(G.buff.spd)}s</span>`);if(G.buff.magnet>0)st.push(`<span class="up" style="color:#ff9aa2">磁鐵 ${Math.ceil(G.buff.magnet)}s</span>`);if(p.rootT>0)st.push(`<span class="rage" style="animation:none">被藤蔓纏住 ${p.rootT.toFixed(1)}s</span>`);if(p.inv>1)st.push(`<span class="up">無敵 ${Math.ceil(p.inv)}s</span>`);if(G.rage>0)st.push(`<span class="rage">小怪爆走 ${Math.ceil(G.rage)}s</span>`);if(G.anger===1)st.push('<span class="rage" style="animation:none">BOSS 怒氣 1/2</span>');if(G.hard)st.push('<span class="rage" style="animation:none">高難度</span>');if(G.wk)st.push(`<span class="up">每週挑戰：${G.wk.n}</span>`);if(G.loop)st.push(`<span class="up" style="color:#9be7ff">${G.loop+1} 周目</span>`);if(G.mut)st.push(`<span class="up" style="color:${MUTS[G.mut].col}">異變：${MUTS[G.mut].n}</span>`);
+  {const pri=t=>/被藤蔓|爆走/.test(t)?0:/怒氣/.test(t)?1:/無敵/.test(t)?2:/攻擊UP|加速|磁鐵/.test(t)?3:/異變/.test(t)?4:/女神/.test(t)?5:6;st.sort((a,b)=>pri(a)-pri(b));}
+  const sh=st.join('');if($('statusTxt').innerHTML!==sh){const el=$('statusTxt');el.innerHTML=sh;el.classList.toggle('more',el.scrollWidth>el.clientWidth+1);}
   hT('hpTxt',`${Math.ceil(p.hp)} / ${p.maxHp}`);
   hW('xpFill',p.xp/p.need*100);
   hT('lvTxt',`Lv ${p.level}`);
